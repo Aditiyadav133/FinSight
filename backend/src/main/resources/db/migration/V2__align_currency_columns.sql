@@ -1,0 +1,5 @@
+ALTER TABLE users
+    MODIFY COLUMN preferred_currency VARCHAR(3) NOT NULL DEFAULT 'INR';
+
+ALTER TABLE accounts
+    MODIFY COLUMN currency VARCHAR(3) NOT NULL;
