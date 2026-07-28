@@ -50,11 +50,18 @@ export async function api(path, options = {}) {
     } catch {
       error = { message: "The server returned an unreadable response." };
     }
+    const fieldErrors = error.fieldErrors || {};
+    const fieldMessage = Object.values(fieldErrors)[0];
     const message =
-      error.message ||
-      Object.values(error.fieldErrors || {})[0] ||
+      (error.message === "Validation failed" && fieldMessage
+        ? fieldMessage
+        : error.message) ||
+      fieldMessage ||
       `Request failed (${response.status})`;
-    throw new Error(message);
+    const requestError = new Error(message);
+    requestError.status = response.status;
+    requestError.fieldErrors = fieldErrors;
+    throw requestError;
   }
 
   if (response.status === 204) return null;

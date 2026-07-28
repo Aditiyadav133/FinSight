@@ -270,16 +270,32 @@ export function AuthPage({ mode, onMode, onBack }) {
 
   const validate = () => {
     const next = {};
-    if (!isLogin && values.fullName.trim().length < 2) {
-      next.fullName = "Enter your full name.";
+    const fullName = values.fullName.trim();
+    const email = values.email.trim();
+
+    if (!isLogin && fullName.length < 2) {
+      next.fullName = "Enter at least 2 characters.";
+    } else if (!isLogin && fullName.length > 120) {
+      next.fullName = "Name must be 120 characters or fewer.";
     }
-    if (!/^\S+@\S+\.\S+$/.test(values.email)) {
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
       next.email = "Enter a valid email address.";
+    } else if (email.length > 190) {
+      next.email = "Email must be 190 characters or fewer.";
     }
-    if (values.password.length < (isLogin ? 1 : 8)) {
-      next.password = isLogin
-        ? "Enter your password."
-        : "Use at least 8 characters.";
+    if (isLogin && !values.password) {
+      next.password = "Enter your password.";
+    } else if (!isLogin && values.password.length < 8) {
+      next.password = "Use at least 8 characters.";
+    } else if (!isLogin && values.password.length > 72) {
+      next.password = "Password must be 72 characters or fewer.";
+    } else if (
+      !isLogin &&
+      (!/[a-z]/.test(values.password) ||
+        !/[A-Z]/.test(values.password) ||
+        !/\d/.test(values.password))
+    ) {
+      next.password = "Include uppercase, lowercase, and a number.";
     }
     if (!isLogin && values.password !== values.confirmPassword) {
       next.confirmPassword = "Passwords do not match.";
@@ -298,13 +314,16 @@ export function AuthPage({ mode, onMode, onBack }) {
         notify("Welcome back. Your dashboard is ready.");
       } else {
         await register({
-          fullName: values.fullName,
-          email: values.email,
+          fullName: values.fullName.trim(),
+          email: values.email.trim(),
           password: values.password,
         });
         notify("Your FinSight workspace has been created.");
       }
     } catch (error) {
+      if (error.fieldErrors && Object.keys(error.fieldErrors).length > 0) {
+        setErrors((current) => ({ ...current, ...error.fieldErrors }));
+      }
       notify(error.message, "error");
     } finally {
       setBusy(false);
@@ -356,6 +375,7 @@ export function AuthPage({ mode, onMode, onBack }) {
                 onChange={update}
                 placeholder="Arjun Mehta"
                 autoComplete="name"
+                maxLength={120}
                 error={errors.fullName}
               />
             )}
@@ -367,9 +387,18 @@ export function AuthPage({ mode, onMode, onBack }) {
               onChange={update}
               placeholder="you@example.com"
               autoComplete="email"
+              maxLength={190}
               error={errors.email}
             />
-            <Field label="Password" error={errors.password}>
+            <Field
+              label="Password"
+              hint={
+                isLogin
+                  ? undefined
+                  : "8–72 characters with uppercase, lowercase, and a number."
+              }
+              error={errors.password}
+            >
               <div className="password-field">
                 <input
                   name="password"
@@ -378,6 +407,7 @@ export function AuthPage({ mode, onMode, onBack }) {
                   onChange={update}
                   placeholder={isLogin ? "Enter your password" : "Min. 8 characters"}
                   autoComplete={isLogin ? "current-password" : "new-password"}
+                  maxLength={isLogin ? undefined : 72}
                 />
                 <button
                   type="button"
@@ -397,6 +427,7 @@ export function AuthPage({ mode, onMode, onBack }) {
                 onChange={update}
                 placeholder="Repeat your password"
                 autoComplete="new-password"
+                maxLength={72}
                 error={errors.confirmPassword}
               />
             )}
